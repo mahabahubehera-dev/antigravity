@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UGC Video Generator - AI-Powered Product Videos</title>
+    <meta name="description" content="Transform your product images into engaging UGC-style videos using Google's Veo 3 AI">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Background gradient -->
+    <div class="gradient-bg"></div>
+    
+    <!-- Main container -->
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                    <rect width="40" height="40" rx="12" fill="url(#logo-gradient)"/>
+                    <path d="M20 10L28 16V24L20 30L12 24V16L20 10Z" fill="white" opacity="0.9"/>
+                    <defs>
+                        <linearGradient id="logo-gradient" x1="0" y1="0" x2="40" y2="40">
+                            <stop offset="0%" stop-color="#A855F7"/>
+                            <stop offset="100%" stop-color="#EC4899"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <span>UGC Video Generator</span>
+            </div>
+            <p class="tagline">Transform images into engaging UGC videos with AI</p>
+        </header>
+
+        <!-- Main content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section class="upload-section" id="uploadSection">
+                <div class="card glass-card">
+                    <h2>Upload Your Product Image</h2>
+                    <p class="section-description">Drop your product image or click to browse</p>
+                    
+                    <div class="upload-zone" id="uploadZone">
+                        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" hidden>
+                        <div class="upload-content" id="uploadContent">
+                            <svg class="upload-icon" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <p class="upload-text">Drag & drop your image here</p>
+                            <p class="upload-subtext">or click to browse</p>
+                            <p class="upload-formats">JPEG, PNG, or WebP • Max 10MB</p>
+                        </div>
+                        
+                        <!-- Image Preview -->
+                        <div class="image-preview hidden" id="imagePreview">
+                            <img id="previewImage" src="" alt="Preview">
+                            <div class="preview-overlay">
+                                <button class="btn-remove" id="removeImage">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                        <path d="M18 6L6 18M6 6l12 12" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
+                                    Remove
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-primary" id="generateBtn" disabled>
+                        <svg class="btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <polygon points="5 3 19 12 5 21 5 3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Generate UGC Video
+                    </button>
+                </div>
+            </section>
+
+            <!-- Processing Section -->
+            <section class="processing-section hidden" id="processingSection">
+                <div class="card glass-card">
+                    <div class="processing-content">
+                        <div class="spinner-container">
+                            <div class="spinner"></div>
+                        </div>
+                        <h3 id="processingTitle">Generating Your Video</h3>
+                        <p id="processingStatus">AI is creating your UGC-style video...</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <p class="processing-note">This may take 1-2 minutes</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Video Result Section -->
+            <section class="result-section hidden" id="resultSection">
+                <div class="card glass-card">
+                    <h2>Your UGC Video is Ready! 🎉</h2>
+                    <p class="section-description">Preview and download your AI-generated video</p>
+                    
+                    <div class="video-container" id="videoContainer">
+                        <video id="resultVideo" controls playsinline>
+                            <source id="videoSource" src="" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
+                    </div>
+                    
+                    <div class="result-actions">
+                        <button class="btn btn-primary" id="downloadBtn">
+                            <svg class="btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Download Video
+                        </button>
+                        <button class="btn btn-secondary" id="generateAnotherBtn">
+                            <svg class="btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path d="M1 4v6h6M23 20v-6h-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Generate Another
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Error Section -->
+            <section class="error-section hidden" id="errorSection">
+                <div class="card glass-card error-card">
+                    <svg class="error-icon" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <circle cx="12" cy="12" r="10" stroke-width="2"/>
+                        <path d="M12 8v4M12 16h.01" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <h3>Oops! Something went wrong</h3>
+                    <p id="errorMessage">An error occurred during video generation</p>
+                    <button class="btn btn-primary" id="retryBtn">
+                        <svg class="btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M1 4v6h6M23 20v-6h-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Try Again
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Powered by <strong>Google Veo 3</strong> via <strong>Kie AI</strong></p>
+            <p class="footer-note">AI-generated videos • UGC-style content creation</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+{
+  "name": "HeyReach Sentiment Analysis to Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "heyreach-reply",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1b9e6c7d-8f4a-4e2b-9c5d-6a7b8c9d0e1f",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [250, 300],
+      "webhookId": "heyreach-reply-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Sentiment analysis using basic keyword matching\n// In production, replace this with actual AI API call\n\nconst replyText = $input.item.json.body.replyText || '';\nconst text = replyText.toLowerCase();\n\n// Positive keywords\nconst positiveKeywords = [\n  'great', 'excellent', 'amazing', 'awesome', 'fantastic',\n  'wonderful', 'perfect', 'love', 'thank', 'appreciate',\n  'interested', 'yes', 'absolutely', 'definitely', 'sounds good',\n  'looking forward', 'excited', 'happy', 'pleased'\n];\n\n// Negative keywords\nconst negativeKeywords = [\n  'no', 'not interested', 'terrible', 'awful', 'bad',\n  'disappointed', 'poor', 'hate', 'worst', 'never',\n  'stop', 'unsubscribe', 'spam', 'annoying'\n];\n\n// Count matches\nlet positiveCount = 0;\nlet negativeCount = 0;\n\npositiveKeywords.forEach(keyword => {\n  if (text.includes(keyword)) positiveCount++;\n});\n\nnegativeKeywords.forEach(keyword => {\n  if (text.includes(keyword)) negativeCount++;\n});\n\n// Determine sentiment\nlet sentiment = 'NEUTRAL';\nlet confidence = 0.5;\n\nif (positiveCount > negativeCount) {\n  sentiment = 'POSITIVE';\n  confidence = Math.min(0.9, 0.5 + (positiveCount * 0.1));\n} else if (negativeCount > positiveCount) {\n  sentiment = 'NEGATIVE';\n  confidence = Math.min(0.9, 0.5 + (negativeCount * 0.1));\n}\n\nreturn {\n  json: {\n    originalText: replyText,\n    sentiment: sentiment,\n    confidence: confidence,\n    positiveScore: positiveCount,\n    negativeScore: negativeCount,\n    sender: $input.item.json.body.sender || 'Unknown',\n    timestamp: $input.item.json.body.timestamp || new Date().toISOString()\n  }\n};"
+      },
+      "id": "2c8f7d6e-9a5b-4f3a-8d6e-7b8c9d0e1f2a",
+      "name": "Analyze Sentiment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.sentiment}}",
+              "operation": "equals",
+              "value2": "POSITIVE"
+            }
+          ]
+        }
+      },
+      "id": "3d9e8f7g-0b6c-5g4b-9e7f-8c9d0e1f2g3b",
+      "name": "Check if Positive",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🎉 *Positive Reply Received!*\n\n*From:* {{$json.sender}}\n*Time:* {{$json.timestamp}}\n*Confidence:* {{Math.round($json.confidence * 100)}}%\n\n*Message:*\n{{$json.originalText}}\n\n---\n_Sentiment: {{$json.sentiment}}_",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "4e0f9g8h-1c7d-6h5c-0f8g-9d0e1f2g3h4c",
+      "name": "Send Telegram Notification",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [850, 200],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram_credentials",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"processed\", \"sentiment\": $json.sentiment, \"message\": \"Reply analyzed successfully\" } }}"
+      },
+      "id": "5f1g0h9i-2d8e-7i6d-1g9h-0e1f2g3h4i5d",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1050, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Analyze Sentiment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Sentiment": {
+      "main": [
+        [
+          {
+            "node": "Check if Positive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Positive": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Send Telegram Notification": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Positive": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2026-01-25T05:20:00.000Z",
+  "versionId": "1"
+}

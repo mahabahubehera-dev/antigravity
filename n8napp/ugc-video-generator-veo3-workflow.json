@@ -1,0 +1,395 @@
+{
+    "name": "UGC Video Generator (With Polling Loop)",
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "ugc-video-generator",
+                "responseMode": "responseNode",
+                "options": {
+                    "rawBody": true
+                }
+            },
+            "id": "webhook-trigger",
+            "name": "Webhook",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 2.1,
+            "position": [
+                240,
+                300
+            ],
+            "webhookId": "ugc-video-generator-webhook"
+        },
+        {
+            "parameters": {
+                "jsCode": "// Extract clean base64 from data URI\nconst imageData = $input.item.json.body.imageData || $input.item.json.body.image;\n\n// Remove data URI prefix if present (data:image/jpeg;base64,)\nlet cleanBase64 = imageData;\nif (imageData.includes('base64,')) {\n  cleanBase64 = imageData.split('base64,')[1];\n}\n\nreturn {\n  base64: cleanBase64\n};"
+            },
+            "id": "clean-base64",
+            "name": "Clean Base64",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                460,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.imgbb.com/1/upload",
+                "sendQuery": true,
+                "queryParameters": {
+                    "parameters": [
+                        {
+                            "name": "key",
+                            "value": "={{ $credentials.apiKey }}"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "contentType": "multipart-form-data",
+                "bodyParameters": {
+                    "parameters": [
+                        {
+                            "name": "image",
+                            "value": "={{ $json.base64 }}"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "id": "upload-to-imgbb",
+            "name": "Upload to ImgBB",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                680,
+                300
+            ],
+            "credentials": {
+                "imgbbApi": {
+                    "id": "imgbb",
+                    "name": "ImgBB"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.kie.ai/api/v1/veo/generate",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={\n  \"prompt\": \"Create a UGC-style product video showing this product in real-world use, with dynamic camera movement and engaging transitions\",\n  \"imageUrls\": [\"{{ $json.data.url }}\"],\n  \"model\": \"veo3\",\n  \"aspect_ratio\": \"16:9\"\n}",
+                "options": {}
+            },
+            "id": "generate-video",
+            "name": "Generate Veo3 Video",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                900,
+                300
+            ],
+            "credentials": {
+                "httpHeaderAuth": {
+                    "id": "kie",
+                    "name": "Kie"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "amount": 30,
+                "unit": "seconds"
+            },
+            "id": "wait-for-processing",
+            "name": "Wait",
+            "type": "n8n-nodes-base.wait",
+            "typeVersion": 1.1,
+            "position": [
+                1120,
+                300
+            ],
+            "webhookId": "wait-webhook"
+        },
+        {
+            "parameters": {
+                "url": "=https://api.kie.ai/api/v1/veo/record-info?taskId={{ $('Generate Veo3 Video').item.json.data.taskId }}",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth",
+                "options": {}
+            },
+            "id": "check-status",
+            "name": "Check Video Status",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                1340,
+                300
+            ],
+            "credentials": {
+                "httpHeaderAuth": {
+                    "id": "kie",
+                    "name": "Kie"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "caseSensitive": true,
+                        "leftValue": "",
+                        "typeValidation": "strict"
+                    },
+                    "conditions": [
+                        {
+                            "id": "success-condition",
+                            "leftValue": "={{ $json.data.successFlag }}",
+                            "rightValue": 1,
+                            "operator": {
+                                "type": "number",
+                                "operation": "equals"
+                            }
+                        }
+                    ],
+                    "combinator": "and"
+                },
+                "options": {}
+            },
+            "id": "check-success",
+            "name": "Video Ready?",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.2,
+            "position": [
+                1560,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "// Parse the resultUrls JSON string\nconst resultUrls = JSON.parse($input.item.json.data.resultUrls);\nconst videoUrl = resultUrls[0];\n\nreturn {\n  status: \"success\",\n  message: \"Video generated successfully\",\n  taskId: $input.item.json.data.taskId,\n  videoUrl: videoUrl,\n  imageUrl: $('Upload to ImgBB').item.json.data.url,\n  successFlag: $input.item.json.data.successFlag\n};"
+            },
+            "id": "format-success",
+            "name": "Format Success Response",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1780,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "respondWith": "json",
+                "responseBody": "={{ $json }}",
+                "options": {}
+            },
+            "id": "respond-success",
+            "name": "Respond to Webhook",
+            "type": "n8n-nodes-base.respondToWebhook",
+            "typeVersion": 1.5,
+            "position": [
+                2000,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "caseSensitive": true,
+                        "leftValue": "",
+                        "typeValidation": "strict"
+                    },
+                    "conditions": [
+                        {
+                            "id": "failed-condition",
+                            "leftValue": "={{ $json.data.successFlag }}",
+                            "rightValue": 2,
+                            "operator": {
+                                "type": "number",
+                                "operation": "equals"
+                            }
+                        }
+                    ],
+                    "combinator": "or"
+                },
+                "options": {}
+            },
+            "id": "check-failed",
+            "name": "Video Failed?",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.2,
+            "position": [
+                1780,
+                400
+            ]
+        },
+        {
+            "parameters": {
+                "respondWith": "json",
+                "responseBody": "={\n  \"status\": \"failed\",\n  \"message\": \"Video generation failed. Please try again with a different image.\",\n  \"taskId\": \"{{ $('Generate Veo3 Video').item.json.data.taskId }}\",\n  \"imageUrl\": \"{{ $('Upload to ImgBB').item.json.data.url }}\",\n  \"successFlag\": {{ $json.data.successFlag }}\n}",
+                "options": {}
+            },
+            "id": "respond-failed",
+            "name": "Respond Failed",
+            "type": "n8n-nodes-base.respondToWebhook",
+            "typeVersion": 1.5,
+            "position": [
+                2000,
+                500
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "// Pass through to loop back\nreturn $input.all();"
+            },
+            "id": "loop-back",
+            "name": "Loop Back",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                2000,
+                400
+            ]
+        }
+    ],
+    "connections": {
+        "Webhook": {
+            "main": [
+                [
+                    {
+                        "node": "Clean Base64",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Clean Base64": {
+            "main": [
+                [
+                    {
+                        "node": "Upload to ImgBB",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Upload to ImgBB": {
+            "main": [
+                [
+                    {
+                        "node": "Generate Veo3 Video",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Generate Veo3 Video": {
+            "main": [
+                [
+                    {
+                        "node": "Wait",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Wait": {
+            "main": [
+                [
+                    {
+                        "node": "Check Video Status",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Check Video Status": {
+            "main": [
+                [
+                    {
+                        "node": "Video Ready?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Video Ready?": {
+            "main": [
+                [
+                    {
+                        "node": "Format Success Response",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Video Failed?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Format Success Response": {
+            "main": [
+                [
+                    {
+                        "node": "Respond to Webhook",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Video Failed?": {
+            "main": [
+                [
+                    {
+                        "node": "Respond Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Loop Back",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Loop Back": {
+            "main": [
+                [
+                    {
+                        "node": "Wait",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "pinData": {},
+    "settings": {
+        "executionOrder": "v1"
+    },
+    "staticData": null,
+    "tags": [],
+    "triggerCount": 1,
+    "updatedAt": "2026-01-25T10:38:09.000Z",
+    "versionId": "veo3-with-polling-loop"
+}
